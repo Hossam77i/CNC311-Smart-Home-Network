@@ -1,0 +1,49 @@
+name: Verify Repository Integrity
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify required deliverables exist
+        run: |
+          for f in \
+            README.md \
+            LICENSE \
+            CONTRIBUTING.md \
+            CODE_OF_CONDUCT.md \
+            Packet_Tracer/CNC311_Smart_Home.pkt \
+            Smart_Home_Technical_Report.docx \
+            Smart_Home_Technical_Report.pdf \
+            Smart_Home_Project_Presentation.pptx \
+            Configuration_Reference/R1_Configuration.txt \
+            Configuration_Reference/SW1_Configuration.txt \
+            Configuration_Reference/Command_Reference.txt; do
+            test -s "$f" || { echo "Missing or empty: $f"; exit 1; }
+          done
+          echo "All core deliverables present and non-empty."
+
+      - name: Ensure no lock or temporary files committed
+        run: |
+          if find . -not -path './.git/*' \( -name '.~lock.*' -o -name '~$*' -o -name '*.tmp' \) | grep -q .; then
+            echo "Found forbidden temporary/lock files!"
+            exit 1
+          fi
+          echo "No lock or temporary files found."
+
+      - name: Verify team information in config references
+        run: |
+          for f in Configuration_Reference/R1_Configuration.txt Configuration_Reference/SW1_Configuration.txt; do
+            grep -q "320240197" "$f"
+            grep -q "320240172" "$f"
+            grep -q "320240203" "$f"
+          done
+          echo "Team IDs verified."

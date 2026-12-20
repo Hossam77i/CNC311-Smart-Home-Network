@@ -1,0 +1,87 @@
+! =====================================================================
+! CNC311 - Computer Networks | Smart Home Network Simulation
+! Router Configuration Reference: R1 (Cisco 2911)
+! Source Project: Desktop/CNC311_Smart_Home.pkt
+! Team:
+!   - Hossam Eldien Hassan  (320240197)
+!   - Ahmed Nada            (320240172)
+!   - Abanob Akram          (320240203)
+! Verified against live Packet Tracer CLI outputs (2026-12-20)
+! =====================================================================
+
+hostname R1
+no ip domain-lookup
+!
+! --- DHCP Excluded Ranges (prevent conflicts with static devices) ---
+ip dhcp excluded-address 192.168.10.1 192.168.10.10
+ip dhcp excluded-address 192.168.10.65 192.168.10.70
+!
+! --- DHCP Pools (No pool for VLAN 3: Cameras use static IPs only) ---
+ip dhcp pool VLAN1_GENERAL
+ network 192.168.10.0 255.255.255.192
+ default-router 192.168.10.1
+ dns-server 192.168.10.66
+!
+ip dhcp pool VLAN2_IOT
+ network 192.168.10.64 255.255.255.192
+ default-router 192.168.10.65
+ dns-server 192.168.10.66
+!
+! --- Parent Trunk Interface & Router-on-a-Stick Subinterfaces ---
+interface GigabitEthernet0/0
+ no ip address
+ no shutdown
+!
+interface GigabitEthernet0/0.1
+ description VLAN 1 - General Network (Native)
+ encapsulation dot1Q 1 native
+ ip address 192.168.10.1 255.255.255.192
+!
+interface GigabitEthernet0/0.2
+ description VLAN 2 - IoT Devices
+ encapsulation dot1Q 2
+ ip address 192.168.10.65 255.255.255.192
+ ip access-group ACL_IOT_IN in
+!
+interface GigabitEthernet0/0.3
+ description VLAN 3 - Security Cameras
+ encapsulation dot1Q 3
+ ip address 192.168.10.129 255.255.255.192
+ ip access-group ACL_CAMERAS_IN in
+!
+interface GigabitEthernet0/1
+ no ip address
+ shutdown
+!
+interface GigabitEthernet0/2
+ no ip address
+ shutdown
+!
+! --- Extended Named Access Control Lists (Inbound Segmentation) ---
+! Note: Packet Tracer 9.0.0 does not support the 'log' keyword on ACLs.
+! Note: IOS displays 'eq 67' as 'eq bootps' in show access-lists.
+ip access-list extended ACL_IOT_IN
+ permit ip host 192.168.10.66 192.168.10.0 0.0.0.63
+ permit udp any any eq bootps
+ permit ip host 192.168.10.66 192.168.10.128 0.0.0.63
+ permit tcp 192.168.10.64 0.0.0.63 192.168.10.0 0.0.0.63 established
+ permit icmp 192.168.10.64 0.0.0.63 192.168.10.0 0.0.0.63 echo-reply
+ deny ip 192.168.10.64 0.0.0.63 192.168.10.0 0.0.0.63
+ deny ip 192.168.10.64 0.0.0.63 192.168.10.128 0.0.0.63
+ permit ip any any
+!
+ip access-list extended ACL_CAMERAS_IN
+ permit ip 192.168.10.128 0.0.0.63 host 192.168.10.66
+ permit tcp 192.168.10.128 0.0.0.63 192.168.10.0 0.0.0.63 established
+ permit icmp 192.168.10.128 0.0.0.63 192.168.10.0 0.0.0.63 echo-reply
+ permit icmp 192.168.10.128 0.0.0.63 host 192.168.10.129
+ deny ip 192.168.10.128 0.0.0.63 192.168.10.0 0.0.0.63
+ deny ip 192.168.10.128 0.0.0.63 192.168.10.64 0.0.0.63
+! (implicit deny ip any any applies at end of ACL_CAMERAS_IN)
+!
+! --- SNMPv2c Monitoring (Custom Community Strings) ---
+! Note: 'snmp-server location' and 'snmp-server contact' are unsupported in PT 9.0.0.
+snmp-server community CNC311_RO RO
+snmp-server community CNC311_RW RW
+!
+end

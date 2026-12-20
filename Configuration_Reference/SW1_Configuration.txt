@@ -1,0 +1,72 @@
+! =====================================================================
+! CNC311 - Computer Networks | Smart Home Network Simulation
+! Switch Configuration Reference: SW1 (Cisco Catalyst 2960-24TT)
+! Source Project: Desktop/CNC311_Smart_Home.pkt
+! Team:
+!   - Hossam Eldien Hassan  (320240197)
+!   - Ahmed Nada            (320240172)
+!   - Abanob Akram          (320240203)
+! Verified against live Packet Tracer CLI outputs (2026-12-20)
+! =====================================================================
+
+hostname SW1
+no ip domain-lookup
+!
+! --- VLAN Database ---
+! VLAN 1 (default) exists natively on Cisco switches and is used for General Network
+! per CNC311 project specification.
+vlan 2
+ name IoT_Devices
+!
+vlan 3
+ name Security_Cameras
+!
+! --- Access Ports: VLAN 1 (General Network) ---
+interface FastEthernet0/1
+ switchport access vlan 1
+ switchport mode access
+!  (connected to PC0 - FastEthernet0, 192.168.10.10/26)
+!
+interface FastEthernet0/2
+ switchport access vlan 1
+ switchport mode access
+!  (connected to Access Point2 - Port 0, SSID: SmartHome_General, WPA2-PSK)
+!
+! --- Access Ports: VLAN 2 (IoT Devices) ---
+interface FastEthernet0/10
+ switchport access vlan 2
+ switchport mode access
+!  (connected to Server0 - FastEthernet0, 192.168.10.66/26)
+!
+interface FastEthernet0/11
+ switchport access vlan 2
+ switchport mode access
+!  (connected to Access Point3 - Port 0, SSID: SmartHome_IoT, WPA2-PSK)
+!
+! --- Access Ports: VLAN 3 (Security Cameras) ---
+interface FastEthernet0/20
+ switchport access vlan 3
+ switchport mode access
+!  (connected to IoT4 Webcam - GigabitEthernet3, 192.168.10.130/26)
+!
+interface FastEthernet0/21
+ switchport access vlan 3
+ switchport mode access
+!  (connected to IoT5 Webcam - GigabitEthernet3, 192.168.10.131/26)
+!
+! --- 802.1Q Trunk Uplink to Router R1 (G0/0) ---
+interface GigabitEthernet0/1
+ switchport trunk allowed vlan 1-3
+ switchport mode trunk
+!
+! --- Switch Management SVI & Default Gateway ---
+interface Vlan1
+ ip address 192.168.10.2 255.255.255.192
+ no shutdown
+!
+ip default-gateway 192.168.10.1
+!
+! --- SNMPv2c Monitoring (Read-Only, Least Privilege) ---
+snmp-server community CNC311_RO RO
+!
+end

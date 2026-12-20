@@ -1,0 +1,120 @@
+=======================================================================
+CNC311 SMART HOME NETWORK — COMPLETE COMMAND & VERIFICATION REFERENCE
+Source Project: Desktop/CNC311_Smart_Home.pkt
+=======================================================================
+
+1. BASIC DEVICE SETUP (R1 & SW1)
+-----------------------------------------------------------------------
+Command                      Purpose
+enable                       Enter Privileged EXEC mode (#)
+configure terminal           Enter Global Configuration mode (config)#
+hostname R1 / hostname SW1   Assign descriptive device hostname
+no ip domain-lookup          Disable DNS lookup delay for typos
+end                          Return to Privileged EXEC mode
+write memory                 Save running-config to startup-config (NVRAM)
+
+2. VLAN CREATION & ACCESS PORTS (SW1)
+-----------------------------------------------------------------------
+vlan 2                       Create VLAN 2 (broadcast domain for IoT)
+ name IoT_Devices            Label VLAN 2 clearly for administration
+vlan 3                       Create VLAN 3 (broadcast domain for Cameras)
+ name Security_Cameras       Label VLAN 3 clearly for administration
+interface range fa0/1 - 2    Configure General Network ports together
+ switchport mode access      Force Layer 2 access mode (disable DTP trunking)
+ switchport access vlan 1    Assign ports to VLAN 1 (General Network)
+interface range fa0/10 - 11  Configure IoT wired/AP ports
+ switchport mode access      Force access mode
+ switchport access vlan 2    Assign ports to VLAN 2 (IoT_Devices)
+interface range fa0/20 - 21  Configure Camera ports
+ switchport mode access      Force access mode
+ switchport access vlan 3    Assign ports to VLAN 3 (Security_Cameras)
+interface vlan 1             Switch Virtual Interface for remote mgmt/SNMP
+ ip address 192.168.10.2 255.255.255.192
+ no shutdown
+ip default-gateway 192.168.10.1   Allows SW1 to reply across subnets
+
+3. 802.1Q TRUNK CONFIGURATION (SW1)
+-----------------------------------------------------------------------
+interface gigabitEthernet 0/1
+ switchport mode trunk                Carry multiple VLANs over 1 uplink
+ switchport trunk allowed vlan 1,2,3  Restrict trunk to active project VLANs
+
+4. ROUTER-ON-A-STICK & INTER-VLAN ROUTING (R1)
+-----------------------------------------------------------------------
+interface gigabitEthernet 0/0
+ no ip address                        Parent port holds no L3 IP
+ no shutdown                          Brings up parent + all subinterfaces
+interface gigabitEthernet 0/0.1
+ encapsulation dot1Q 1 native         Untagged native VLAN 1 matching SW1
+ ip address 192.168.10.1 255.255.255.192
+interface gigabitEthernet 0/0.2
+ encapsulation dot1Q 2                802.1Q VLAN tag 2
+ ip address 192.168.10.65 255.255.255.192
+interface gigabitEthernet 0/0.3
+ encapsulation dot1Q 3                802.1Q VLAN tag 3
+ ip address 192.168.10.129 255.255.255.192
+
+5. DHCP POOLS & EXCLUSIONS (R1)
+-----------------------------------------------------------------------
+ip dhcp excluded-address 192.168.10.1 192.168.10.10
+ip dhcp excluded-address 192.168.10.65 192.168.10.70
+ip dhcp pool VLAN1_GENERAL
+ network 192.168.10.0 255.255.255.192
+ default-router 192.168.10.1
+ dns-server 192.168.10.66
+ip dhcp pool VLAN2_IOT
+ network 192.168.10.64 255.255.255.192
+ default-router 192.168.10.65
+ dns-server 192.168.10.66
+
+6. EXTENDED NAMED ACLS (R1)
+-----------------------------------------------------------------------
+ip access-list extended ACL_IOT_IN
+ permit ip host 192.168.10.66 192.168.10.0 0.0.0.63
+ permit udp any any eq bootps
+ permit ip host 192.168.10.66 192.168.10.128 0.0.0.63
+ permit tcp 192.168.10.64 0.0.0.63 192.168.10.0 0.0.0.63 established
+ permit icmp 192.168.10.64 0.0.0.63 192.168.10.0 0.0.0.63 echo-reply
+ deny ip 192.168.10.64 0.0.0.63 192.168.10.0 0.0.0.63
+ deny ip 192.168.10.64 0.0.0.63 192.168.10.128 0.0.0.63
+ permit ip any any
+ip access-list extended ACL_CAMERAS_IN
+ permit ip 192.168.10.128 0.0.0.63 host 192.168.10.66
+ permit tcp 192.168.10.128 0.0.0.63 192.168.10.0 0.0.0.63 established
+ permit icmp 192.168.10.128 0.0.0.63 192.168.10.0 0.0.0.63 echo-reply
+ permit icmp 192.168.10.128 0.0.0.63 host 192.168.10.129
+ deny ip 192.168.10.128 0.0.0.63 192.168.10.0 0.0.0.63
+ deny ip 192.168.10.128 0.0.0.63 192.168.10.64 0.0.0.63
+interface g0/0.2 -> ip access-group ACL_IOT_IN in
+interface g0/0.3 -> ip access-group ACL_CAMERAS_IN in
+
+7. SNMPv2c MONITORING (R1 & SW1)
+-----------------------------------------------------------------------
+R1: snmp-server community CNC311_RO RO
+    snmp-server community CNC311_RW RW
+SW1: snmp-server community CNC311_RO RO
+Query from PC0 MIB Browser:
+  Address: 192.168.10.1 / 192.168.10.2 | Version: v2 | Read: CNC311_RO
+  OID: .1.3.6.1.2.1.1.5.0 (sysName) -> Get -> Returns R1 / SW1
+
+8. VERIFICATION COMMANDS (TESTED IN PT 9.0.0)
+-----------------------------------------------------------------------
+show running-config       Supported (R1, SW1)
+show vlan brief           Supported (SW1)
+show interfaces trunk     Supported (SW1)
+show ip interface brief   Supported (R1, SW1)
+show ip route             Supported (R1)
+show ip dhcp pool         Supported (R1)
+show ip dhcp binding      Supported (R1)
+show access-lists         Supported (R1) - displays hit counters
+show snmp community       NOT SUPPORTED in Packet Tracer 9.0.0
+show snmp                 Prints blank output in Packet Tracer 9.0.0
+ping <ip>                 Supported (R1, SW1, PC0)
+
+9. CREDENTIALS & WIRELESS KEYS
+-----------------------------------------------------------------------
+General Wi-Fi (AP2, VLAN 1): SSID SmartHome_General | WPA2-PSK | General@2026
+IoT Wi-Fi     (AP3, VLAN 2): SSID SmartHome_IoT     | WPA2-PSK | IoTSecure@2026
+IoT Server (192.168.10.66):  Username admin | Password SmartHome@2026
+SNMP Read-Only (R1 & SW1):   CNC311_RO
+SNMP Read-Write (R1 only):   CNC311_RW

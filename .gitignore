@@ -1,0 +1,20 @@
+# Office / LibreOffice lock & temp files
+.~lock.*#
+~$*
+*.tmp
+*.bak
+
+# OS metadata
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Python / build artifacts
+__pycache__/
+*.py[cod]
+.venv/
+
+# Editor files
+.vscode/
+.idea/
+*.swp

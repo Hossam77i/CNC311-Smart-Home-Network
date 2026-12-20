@@ -19,7 +19,7 @@ A segmented, policy-controlled **Smart Home Network** built and verified in **Ci
 | [Smart_Home_Project_Presentation.pptx](Smart_Home_Project_Presentation.pptx) | **19-slide** widescreen dark-navy/cyan presentation for university discussion |
 | [Packet_Tracer/CNC311_Smart_Home.pkt](Packet_Tracer/CNC311_Smart_Home.pkt) | Working Cisco Packet Tracer 9.0.0 simulation file |
 | [Configuration_Reference/](Configuration_Reference/) | Verified `R1` & `SW1` configs plus full command/verification reference |
-| [Screenshots/](Screenshots/) | 25 organized real screenshots (`Topology/`, `Configuration/`, `IoT/`, `Security/`, `Testing/`) |
+| [Screenshots/](Screenshots/) | 25 organized report screenshots (`Topology/`, `Configuration/`, `IoT/`, `Security/`, `Testing/`) + 36 step-by-step build screenshots (`Network_project/`) |
 
 ---
 
